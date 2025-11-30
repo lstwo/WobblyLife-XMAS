@@ -1,6 +1,8 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 
 namespace WobblyLifeXMAS;
@@ -18,18 +20,22 @@ public class Plugin : BaseUnityPlugin
 
         SceneManager.sceneLoaded += (scene, loadMode) =>
         {
-            var holidayObjects = FindObjectsOfType<HolidayObject>();
-
+            var holidayObjects = Resources.FindObjectsOfTypeAll<HolidayObject>();
             foreach (var holidayObject in holidayObjects)
             {
                 holidayObject.ApplyHoliday(WobblyHoliday.Christmas);
             }
 
-            var holidayLODs = FindObjectsOfType<HolidayLODs>();
-
+            var holidayLODs = Resources.FindObjectsOfTypeAll<HolidayLODs>();
             foreach (var holidayLOD in holidayLODs)
             {
                 holidayLOD.ApplyHoliday(WobblyHoliday.Christmas);
+            }
+
+            var holidayObjectLoaders = Resources.FindObjectsOfTypeAll<HolidayObjectLoader>();
+            foreach (var holidayObjectLoader in holidayObjectLoaders)
+            {
+                holidayObjectLoader.ApplyHoliday(WobblyHoliday.Christmas);
             }
         };
         
@@ -68,6 +74,45 @@ public class Plugin : BaseUnityPlugin
         {
             __result = WobblyHoliday.Christmas;
             return false;
+        }
+        
+        [HarmonyPatch(typeof(UnityEngine.Object), "Instantiate", typeof(UnityEngine.Object))]
+        [HarmonyPostfix]
+        static void Object_Instantiate_Postfix(UnityEngine.Object __result)
+        {
+            if (__result is GameObject go)
+            {
+                if (go.TryGetComponent<HolidayObject>(out var h))
+                    h.ApplyHoliday(WobblyHoliday.Christmas);
+
+                if (go.TryGetComponent<HolidayLODs>(out var lod))
+                    lod.ApplyHoliday(WobblyHoliday.Christmas);
+                
+                if(go.TryGetComponent<HolidayObjectLoader>(out var loader))
+                    loader.ApplyHoliday(WobblyHoliday.Christmas);
+            }
+        }
+
+        [HarmonyPatch(typeof(WobblyTerrain), "Start")]
+        [HarmonyPrefix]
+        public static bool WobblyTerrain_Start_Prefix(WobblyTerrain __instance)
+        {
+            var lods = __instance.GetComponentsInChildren<HolidayLODs>(true);
+            print(lods.Length);
+
+            foreach (var lod in lods)
+            {
+                lod.ApplyHoliday(WobblyHoliday.Christmas);
+            }
+
+            return true;
+        }
+
+        [HarmonyPatch(typeof(HolidayLODs), MethodType.Constructor)]
+        [HarmonyPostfix]
+        public static void HolidayLODs_Constructor_Postfix(HolidayLODs __instance)
+        {
+            __instance.ApplyHoliday(WobblyHoliday.Christmas);
         }
     }
 }
