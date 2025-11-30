@@ -75,38 +75,6 @@ public class Plugin : BaseUnityPlugin
             __result = WobblyHoliday.Christmas;
             return false;
         }
-        
-        [HarmonyPatch(typeof(UnityEngine.Object), "Instantiate", typeof(UnityEngine.Object))]
-        [HarmonyPostfix]
-        static void Object_Instantiate_Postfix(UnityEngine.Object __result)
-        {
-            if (__result is GameObject go)
-            {
-                if (go.TryGetComponent<HolidayObject>(out var h))
-                    h.ApplyHoliday(WobblyHoliday.Christmas);
-
-                if (go.TryGetComponent<HolidayLODs>(out var lod))
-                    lod.ApplyHoliday(WobblyHoliday.Christmas);
-                
-                if(go.TryGetComponent<HolidayObjectLoader>(out var loader))
-                    loader.ApplyHoliday(WobblyHoliday.Christmas);
-            }
-        }
-
-        [HarmonyPatch(typeof(WobblyTerrain), "Start")]
-        [HarmonyPrefix]
-        public static bool WobblyTerrain_Start_Prefix(WobblyTerrain __instance)
-        {
-            var lods = __instance.GetComponentsInChildren<HolidayLODs>(true);
-            print(lods.Length);
-
-            foreach (var lod in lods)
-            {
-                lod.ApplyHoliday(WobblyHoliday.Christmas);
-            }
-
-            return true;
-        }
 
         [HarmonyPatch(typeof(HolidayLODs), MethodType.Constructor)]
         [HarmonyPostfix]
